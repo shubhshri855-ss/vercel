@@ -13,7 +13,7 @@ let app = express();
 
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: process.env.FRONTEND_URL || "http://localhost:5173",
     credentials: true,
   })
 );
@@ -64,7 +64,7 @@ passport.use(
     {
       clientID: process.env.GITHUB_CLIENT_ID || 'dummy_client_id',
       clientSecret: process.env.GITHUB_CLIENT_SECRET || 'dummy_client_secret',
-      callbackURL: "http://localhost:3000/api/auth/github/callback"
+      callbackURL: process.env.GITHUB_CALLBACKURL || "http://localhost:3000/api/auth/github/callback"
     },
     async (accessToken, refreshToken, profile, cb) => {
       try {
