@@ -2,24 +2,40 @@ const { Project, Deployment } = require('../models/project.model');
 const { buildQueue } = require('../services/queue.service');
 const axios = require('axios');
 
+const UserModel = require('../models/user.model');
+
 // 1. GitHub Import (Fetch Repos)
 const getGithubRepos = async (req, res) => {
-  // Ideally, get user's GitHub access token from DB.
-  // For now, we mock fetching public repos or return dummy data if no token.
   try {
-    // If you had the token:
-    // const response = await axios.get('https://api.github.com/user/repos', {
-    //   headers: { Authorization: `Bearer ${user.githubToken}` }
-    // });
-    // return res.json(response.data);
-    
-    // Mocking for frontend:
-    res.json([
-      { id: 1, name: "portfolio", full_name: "username/portfolio", private: false },
-      { id: 2, name: "ecommerce", full_name: "username/ecommerce", private: true }
-    ]);
+    const user = await UserModel.findById(req.userId);
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    if (!user.githubAccessToken) {
+      return res.status(403).json({ error: "GitHub account not linked. Please login with GitHub first.", needsAuth: true });
+    }
+
+    const response = await axios.get('https://api.github.com/user/repos?sort=updated&per_page=50', {
+      headers: { 
+        Authorization: `Bearer ${user.githubAccessToken}`,
+        Accept: 'application/vnd.github.v3+json'
+      }
+    });
+
+    const repos = response.data.map(repo => ({
+      id: repo.id,
+      name: repo.name,
+      full_name: repo.full_name,
+      private: repo.private,
+      language: repo.language,
+      updated_at: repo.updated_at
+    }));
+
+    res.json(repos);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error("GitHub fetch error:", error.response?.data || error.message);
+    res.status(500).json({ error: "Failed to fetch GitHub repositories" });
   }
 };
 

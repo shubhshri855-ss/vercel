@@ -72,13 +72,18 @@ passport.use(
         let name = profile.displayName || profile.username || "GitHub User";
 
         let isExisted = await UserModel.findOne({ email });
-        if (isExisted) return cb(null, isExisted);
+        if (isExisted) {
+          isExisted.githubAccessToken = accessToken;
+          await isExisted.save();
+          return cb(null, isExisted);
+        }
 
         let newUser = await UserModel.create({
           name,
           email,
           provider: 'github',
           provider_id: profile.id,
+          githubAccessToken: accessToken,
         });
 
         return cb(null, newUser);

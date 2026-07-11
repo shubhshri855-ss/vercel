@@ -14,7 +14,10 @@ let userSchema = new mongoose.Schema(
     },
     provider: {
       type: String,
-      enum: ["google", "facebook"],
+      enum: ["google", "facebook", "github"],
+    },
+    githubAccessToken: {
+      type: String,
     },
     provider_id: {
       type: String,

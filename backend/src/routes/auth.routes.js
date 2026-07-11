@@ -37,7 +37,7 @@ router.get(
   
   router.get(
     "/github",
-    passport.authenticate("github", { scope: ["user:email"], session: false })
+    passport.authenticate("github", { scope: ["user:email", "repo", "read:user"], session: false })
   );
   
   router.get(

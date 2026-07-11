@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Box, ChevronRight, Lock, ExternalLink, ChevronDown, Terminal, CheckCircle2, Loader2 } from 'lucide-react';
+import { Search, Box, ChevronRight, Lock, ExternalLink, ChevronDown, Terminal, CheckCircle2, Loader2, Github } from 'lucide-react';
+import { apiClient } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 
 export const NewProject: React.FC = () => {
   const navigate = useNavigate();
@@ -14,16 +16,38 @@ export const NewProject: React.FC = () => {
   const [buildLogs, setBuildLogs] = useState<string[]>([]);
   const [deploymentStatus, setDeploymentStatus] = useState<'IDLE' | 'BUILDING' | 'SUCCESS'>('IDLE');
 
-  // Mock repositories that would normally come from GitHub API
-  const mockRepos = [
-    { name: 'portfolio', updatedAt: '2d ago', isPrivate: false },
-    { name: 'ecommerce-clone', updatedAt: '5d ago', isPrivate: true },
-    { name: 'vercel-clone', updatedAt: '1w ago', isPrivate: false },
-    { name: 'react-dashboard', updatedAt: '2w ago', isPrivate: false },
-    { name: 'blog-nextjs', updatedAt: '1mo ago', isPrivate: true },
-  ];
+  const [repos, setRepos] = useState<any[]>([]);
+  const [needsGithubAuth, setNeedsGithubAuth] = useState(false);
+  const [isLoadingRepos, setIsLoadingRepos] = useState(true);
+  const { user } = useAuth();
 
-  const filteredRepos = mockRepos.filter(repo => 
+  React.useEffect(() => {
+    const fetchRepos = async () => {
+      try {
+        const res = await apiClient.get('/projects/github/repos');
+        // Map the real github API response to match our expected format
+        const formattedRepos = res.data.map((r: any) => ({
+          name: r.name,
+          isPrivate: r.private,
+          updatedAt: new Date(r.updated_at).toLocaleDateString(),
+          full_name: r.full_name,
+        }));
+        setRepos(formattedRepos);
+        setNeedsGithubAuth(false);
+      } catch (err: any) {
+        if (err.response?.data?.needsAuth) {
+          setNeedsGithubAuth(true);
+        } else {
+          console.error("Failed to fetch repos", err);
+        }
+      } finally {
+        setIsLoadingRepos(false);
+      }
+    };
+    fetchRepos();
+  }, []);
+
+  const filteredRepos = repos.filter(repo => 
     repo.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -256,7 +280,7 @@ export const NewProject: React.FC = () => {
                   <svg className="w-5 h-5 mr-2 text-gray-800" viewBox="0 0 24 24" fill="currentColor">
                     <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0012 2z" />
                   </svg>
-                  <span className="text-sm font-medium truncate flex-1">shubhshri855</span>
+                  <span className="text-sm font-medium truncate flex-1">{user?.name || 'GitHub'}</span>
                   <ChevronRight className="w-4 h-4 text-gray-400 rotate-90" />
                 </div>
                 
@@ -276,7 +300,26 @@ export const NewProject: React.FC = () => {
 
               {/* Repositories List */}
               <div className="border border-gray-200 rounded-lg overflow-hidden">
-                {filteredRepos.length > 0 ? (
+                {isLoadingRepos ? (
+                  <div className="p-8 flex flex-col items-center justify-center text-gray-500">
+                    <Loader2 className="w-8 h-8 animate-spin mb-2" />
+                    <span className="text-sm">Loading repositories...</span>
+                  </div>
+                ) : needsGithubAuth ? (
+                  <div className="p-8 flex flex-col items-center justify-center text-center">
+                    <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                      <Github className="w-8 h-8 text-gray-600" />
+                    </div>
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">Connect your GitHub account</h3>
+                    <p className="text-sm text-gray-500 mb-6 max-w-sm">We need access to your GitHub account to show and import your repositories.</p>
+                    <a
+                      href={`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/auth/github`}
+                      className="px-6 py-2.5 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-900 transition-colors shadow-sm"
+                    >
+                      Connect GitHub
+                    </a>
+                  </div>
+                ) : filteredRepos.length > 0 ? (
                   <div className="max-h-[350px] overflow-y-auto">
                     {filteredRepos.map((repo, idx) => {
                       const isImported = importedRepoNames.includes(repo.name);
@@ -290,7 +333,7 @@ export const NewProject: React.FC = () => {
                             </div>
                             <div>
                               <div className="flex items-center space-x-2">
-                                <span className="font-medium text-sm text-gray-900">shubhshri855 / {repo.name}</span>
+                                <span className="font-medium text-sm text-gray-900">{repo.full_name || repo.name}</span>
                                 {repo.isPrivate && <Lock className="w-3 h-3 text-gray-400" />}
                               </div>
                               <span className="text-xs text-gray-500">{repo.updatedAt}</span>
