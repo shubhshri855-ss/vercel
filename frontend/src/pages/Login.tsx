@@ -157,18 +157,7 @@ export const Login: React.FC = () => {
                 </a>
               </div>
 
-              <div className="mt-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    login('mock-dev-token', { id: 'dev-1', name: 'Developer User', email: 'dev@vercel.clone' });
-                    navigate('/dashboard');
-                  }}
-                  className="w-full flex justify-center items-center py-3 px-4 border border-dashed border-gray-400 rounded-xl shadow-sm text-sm font-medium text-gray-600 bg-gray-50 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-all duration-200"
-                >
-                  Bypass Login (Developer Mode)
-                </button>
-              </div>
+
             </div>
 
             <div className="mt-6 text-center">

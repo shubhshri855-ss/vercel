@@ -163,7 +163,6 @@ export const Signup: React.FC = () => {
                 </a>
               </div>
             </div>
-
             <div className="mt-6 text-center">
               <p className="text-sm text-gray-600">
                 Already have an account?{' '}
@@ -171,6 +170,7 @@ export const Signup: React.FC = () => {
                   Sign in
                 </Link>
               </p>
+            </div>
             </div>
           </div>
         </div>
