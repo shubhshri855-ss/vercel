@@ -132,7 +132,7 @@ export const Login: React.FC = () => {
 
               <div className="mt-6">
                 <a
-                  href="http://localhost:3000/api/auth/google"
+                  href={`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/auth/google`}
                   className="w-full flex justify-center items-center py-3 px-4 border border-gray-300 rounded-xl shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-all duration-200 transform hover:-translate-y-0.5"
                 >
                   <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
